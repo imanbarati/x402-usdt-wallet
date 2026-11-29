@@ -27,3 +27,8 @@ RATE_WINDOW_SECONDS = "60"
 # [[kv_namespaces]]
 # binding = "RAILS_KV"
 # id = "REPLACE_WITH_NAMESPACE_ID"
+
+# Patterns and network follow cloudflare/templates/x402-proxy-template conventions.
+NETWORK = "base-sepolia"
+PROTECTED_PATTERNS = "[{\"pattern\":\"/paid/order\",\"price\":\"$0.01\"},{\"pattern\":\"/trade/order\",\"price\":\"$0.01\"}]"
+# ORIGIN_URL (secret) enables transparent proxy mode for unmatched paths.

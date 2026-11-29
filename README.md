@@ -79,7 +79,7 @@ TRC-20 contract, TronGrid base URL, and `MOADIAN_BRIDGE_URL`.
 
 ## Verification done locally
 
-`node --test` passes (16 tests) and `node --check src/worker.js` passes. No npm install,
+`node --test` passes (19 tests) and `node --check src/worker.js` passes. No npm install,
 no deployment, and no live facilitator/TronGrid calls were made in this session.
 
 ## Roadmap
@@ -107,3 +107,20 @@ Create the namespace with `wrangler kv namespace create RAILS_KV`, then uncommen
 - `POST /webhooks/settlement` requires `X-Signature: sha256=<hmac>` using `WEBHOOK_SECRET`.
 
 See `RUNBOOK.md` for incident response.
+
+## Alignment with Cloudflare's x402 proxy template
+
+This template did **not** originally use https://github.com/cloudflare/templates/tree/main/x402-proxy-template .
+It now follows its patterns without taking its npm dependencies:
+
+- Pattern-based protection via `PROTECTED_PATTERNS` (`pattern`, `price`, `description`).
+- Stateless HMAC-signed session cookie (`JWT_SECRET`), valid one hour, `HttpOnly; Secure; SameSite=Lax`.
+- `/__x402/health` and `/__x402/protected` endpoints.
+- Transparent proxy mode when `ORIGIN_URL` is set: unmatched paths pass through, protected
+  patterns require payment or a valid cookie.
+- `NETWORK` defaults to `base-sepolia` (testnet), as in the official template; change to
+  `base` only when ready for mainnet.
+
+Differences: ours is dependency-free, adds watch-only USDT, trading/crowdfunding/loan rails,
+KV durability, idempotency, rate limits and signed webhooks. Do not treat either template as
+production-ready without an audit.

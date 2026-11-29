@@ -3,6 +3,7 @@ import { normalizeAddress, usdtBalance, usdtTransfers } from './usdt.js';
 import { capabilities, trading, crowdfunding, loans } from './rails.js';
 import { collections } from './state.js';
 import { hasDurableStore } from './storage.js';
+import { issueSession, verifySession, sessionCookie, parseProtectedPatterns, matchesPattern } from './session.js';
 import { isPayerAllowed, checkDailyLimit, rateLimit, auditEvent, verifyWebhookSignature } from './risk.js';
 
 const metrics = { requests: 0, paid: 0, rejected: 0 };
@@ -44,6 +45,12 @@ export default {
         });
       }
       if (path === '/capabilities') return json({ capabilities });
+      if (path === '/__x402/health') return json({ ok: true, durable: hasDurableStore(env) });
+      if (path === '/__x402/protected') {
+        const session = await verifySession(env, request.headers.get('Cookie'));
+        if (session) return json({ message: 'Premium content accessed!', timestamp: Date.now(), payer: session.payer ?? null });
+        return json(buildRequirements(env, url.toString()), 402);
+      }
       if (path === '/metrics') return json({ ...metrics, durable: hasDurableStore(env) });
       if (path === '/webhooks/settlement' && request.method === 'POST') {
         const body = await request.text();
@@ -101,7 +108,8 @@ export default {
         await coll.store.put(idemKey, result);
         await auditEvent(coll, { ref, txHash, payer: result.payer, kind: 'settlement' });
         metrics.paid += 1;
-        return json(result);
+        const token = await issueSession(env, { payer, txHash: settlement.txHash, ref });
+        return json(result, 200, { 'Set-Cookie': sessionCookie(token) });
       }
 
       if (path === '/trade/quote' && request.method === 'POST') {
@@ -135,6 +143,20 @@ export default {
       if (match && request.method === 'POST') {
         const body = await readBody(request);
         return json(await loans.repayLoan(match[1], body.amountUsd, coll));
+      }
+
+      // Transparent proxy mode, matching cloudflare/templates x402-proxy-template.
+      if (env.ORIGIN_URL) {
+        const patterns = parseProtectedPatterns(env.PROTECTED_PATTERNS);
+        const needsPayment = patterns.some((entry) => matchesPattern(path, entry.pattern || entry));
+        if (needsPayment) {
+          const session = await verifySession(env, request.headers.get('Cookie'));
+          if (!session && !request.headers.get('X-PAYMENT')) {
+            return json(buildRequirements(env, url.toString()), 402);
+          }
+        }
+        const origin = env.ORIGIN_URL.replace(/\/$/, '');
+        return fetch(`${origin}${url.pathname}${url.search}`, request);
       }
 
       if (path === '/roadmap') {
