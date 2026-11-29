@@ -35,15 +35,25 @@ export function parsePaymentHeader(header) {
 }
 
 async function facilitator(env, path, body) {
-  const base = (env.FACILITATOR_URL || 'https://facilitator.x402.org').replace(/\/$/, '');
-  const response = await fetch(`${base}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`facilitator ${path} failed: ${response.status} ${text.slice(0, 200)}`);
-  return JSON.parse(text);
+  const bases = [env.FACILITATOR_URL, env.FACILITATOR_FALLBACK_URL, 'https://facilitator.x402.org']
+    .filter(Boolean)
+    .map((base) => base.replace(/\/$/, ''));
+  let lastError;
+  for (const base of bases) {
+    try {
+      const response = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const text = await response.text();
+      if (!response.ok) throw new Error(`facilitator ${path} failed: ${response.status} ${text.slice(0, 200)}`);
+      return JSON.parse(text);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 export async function verifyPayment(env, paymentPayload, requirements) {

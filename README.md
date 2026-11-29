@@ -79,7 +79,7 @@ TRC-20 contract, TronGrid base URL, and `MOADIAN_BRIDGE_URL`.
 
 ## Verification done locally
 
-`node --test` passes (11 tests) and `node --check src/worker.js` passes. No npm install,
+`node --test` passes (16 tests) and `node --check src/worker.js` passes. No npm install,
 no deployment, and no live facilitator/TronGrid calls were made in this session.
 
 ## Roadmap
@@ -96,3 +96,14 @@ deployments survive isolate restarts. Settlements are idempotent by transaction 
 Create the namespace with `wrangler kv namespace create RAILS_KV`, then uncomment the
 `[[kv_namespaces]]` block in `wrangler.toml`. Without it, `/health` reports
 `"durable": false` and state is local to the isolate — fine for tests, not for money.
+
+## Risk controls and monitoring
+
+- Per-client rate limiting (`RATE_LIMIT`, `RATE_WINDOW_SECONDS`) and 429 responses.
+- Payer allowlist (`PAYER_ALLOWLIST`) and per-payer daily spend cap (`DAILY_LIMIT_USD`).
+- Facilitator failover via `FACILITATOR_FALLBACK_URL`.
+- Hash-chained audit records (tamper-evident, no keys in the Worker) and settlement idempotency.
+- `GET /metrics` for request/paid/rejected counters and durable-store status.
+- `POST /webhooks/settlement` requires `X-Signature: sha256=<hmac>` using `WEBHOOK_SECRET`.
+
+See `RUNBOOK.md` for incident response.

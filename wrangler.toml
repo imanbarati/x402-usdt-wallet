@@ -14,9 +14,12 @@ X402_RESOURCE_PATH = "/paid/order"
 USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 TRONGRID_BASE = "https://api.trongrid.io"
 MOADIAN_BRIDGE_URL = "https://moadian-pos-bridge.example.com"
+DAILY_LIMIT_USD = "100"
+RATE_LIMIT = "60"
+RATE_WINDOW_SECONDS = "60"
 
 # Secrets go in .dev.vars locally and `wrangler secret put` in production:
-# PAY_TO, FACILITATOR_URL, TRONGRID_API_KEY
+# PAY_TO, FACILITATOR_URL, FACILITATOR_FALLBACK_URL, PAYER_ALLOWLIST, WEBHOOK_SECRET, TRONGRID_API_KEY
 
 # Durable state (recommended before any real use). Create the namespace once with:
 #   wrangler kv namespace create RAILS_KV

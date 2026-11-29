@@ -25,7 +25,10 @@
 - One shared SDK client so Next.js, React Native and Android integrate identically.
 - Settlement references (`ord_`, `plg_`, `ln_`) flip module state when an x402 payment settles.
 
-## Phase 4 — Hard trust and risk controls
+## Phase 4 — Hard trust and risk controls (partly implemented)
+- Implemented: rate limits, payer allowlist, daily caps, hash-chained audit, idempotency,
+  facilitator failover, signed webhooks, metrics endpoint and an incident runbook.
+- Not implemented: hardware-backed signing, multisig approvals and encrypted audit export.
 - Hardware-backed custody policy, withdrawal allowlist, daily limits, multisig approvals.
 - Rate limits, replay protection, webhook signature checks, encrypted audit trail.
 - KYC/AML review before any fiat off-ramp.

@@ -3,6 +3,9 @@ import { normalizeAddress, usdtBalance, usdtTransfers } from './usdt.js';
 import { capabilities, trading, crowdfunding, loans } from './rails.js';
 import { collections } from './state.js';
 import { hasDurableStore } from './storage.js';
+import { isPayerAllowed, checkDailyLimit, rateLimit, auditEvent, verifyWebhookSignature } from './risk.js';
+
+const metrics = { requests: 0, paid: 0, rejected: 0 };
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body, null, 2), {
   status,
@@ -26,8 +29,12 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const coll = collections(env);
+    metrics.requests += 1;
 
     try {
+      const clientKey = request.headers.get('CF-Connecting-IP') || request.headers.get('x-forwarded-for') || 'local';
+      const limited = await rateLimit(coll, clientKey, Number(env.RATE_LIMIT || 60), Number(env.RATE_WINDOW_SECONDS || 60));
+      if (!limited.allowed) return json({ error: 'rate limited' }, 429);
       if (path === '/' || path === '/health') {
         return json({
           ok: true,
@@ -37,6 +44,14 @@ export default {
         });
       }
       if (path === '/capabilities') return json({ capabilities });
+      if (path === '/metrics') return json({ ...metrics, durable: hasDurableStore(env) });
+      if (path === '/webhooks/settlement' && request.method === 'POST') {
+        const body = await request.text();
+        const ok = await verifyWebhookSignature(env.WEBHOOK_SECRET, body, request.headers.get('X-Signature'));
+        if (!ok) return json({ error: 'invalid signature' }, 401);
+        const event = JSON.parse(body || '{}');
+        return json({ recorded: await auditEvent(coll, { ...event, kind: 'webhook' }) });
+      }
 
       if (path === '/usdt/balance' || path === '/usdt/transfers') {
         const address = normalizeAddress(url.searchParams.get('address') || '');
@@ -51,7 +66,22 @@ export default {
         const payment = parsePaymentHeader(request.headers.get('X-PAYMENT'));
         if (!payment) return json(requirements, 402);
         const verification = await verifyPayment(env, payment, requirements);
-        if (!verification.isValid) return json({ error: 'payment invalid', detail: verification }, 402);
+        if (!verification.isValid) {
+          metrics.rejected += 1;
+          return json({ error: 'payment invalid', detail: verification }, 402);
+        }
+        const payer = verification.payer ?? null;
+        if (!isPayerAllowed(env, payer)) {
+          metrics.rejected += 1;
+          return json({ error: 'payer not allowed' }, 403);
+        }
+        const amountUsd = Number(env.X402_MAX_AMOUNT || 10000) / 1e6;
+        try {
+          await checkDailyLimit(coll, payer, amountUsd, env.DAILY_LIMIT_USD || 100);
+        } catch (error) {
+          metrics.rejected += 1;
+          return json({ error: error.message }, 429);
+        }
         const settlement = await settlePayment(env, payment, requirements);
         if (!settlement.success) return json({ error: 'settlement failed', detail: settlement }, 502);
 
@@ -63,15 +93,14 @@ export default {
 
         const result = {
           ok: true,
-          payer: verification.payer ?? null,
+          payer,
           txHash: settlement.txHash ?? null,
           settled: await applySettlement(ref, settlement.txHash, coll),
           next: `${env.MOADIAN_BRIDGE_URL || ''}/invoice/submit`,
         };
         await coll.store.put(idemKey, result);
-        await coll.store.put(`audit:${Date.now()}:${ref || 'generic'}`, {
-          ref, txHash, payer: result.payer, at: new Date().toISOString(),
-        });
+        await auditEvent(coll, { ref, txHash, payer: result.payer, kind: 'settlement' });
+        metrics.paid += 1;
         return json(result);
       }
 
