@@ -20,6 +20,11 @@
 - Settlement callback marks the order paid and calls `moadian-pos-bridge /invoice/submit`.
 - Payment-to-invoice correlation by order id (idempotency + audit log).
 
+## Phase 3b — Finance rails (implemented in this template)
+- Trading quotes and orders, crowdfunding campaigns/pledges, loan applications, schedules and repayments.
+- One shared SDK client so Next.js, React Native and Android integrate identically.
+- Settlement references (`ord_`, `plg_`, `ln_`) flip module state when an x402 payment settles.
+
 ## Phase 4 — Hard trust and risk controls
 - Hardware-backed custody policy, withdrawal allowlist, daily limits, multisig approvals.
 - Rate limits, replay protection, webhook signature checks, encrypted audit trail.
@@ -31,5 +36,7 @@
 
 ## Explicit non-goals for now
 - No key generation, no hot wallet, no custody of customer funds.
+- Trading, crowdfunding and lending logic here is a scaffold: no real order book, escrow,
+  credit bureau, or lending licence. Do not extend to real value without that infrastructure.
 - No claim that x402 natively settles USDT; the x402 rail here is USDC, USDT is observed separately.
 - No government branding or official claims from the reference apps.

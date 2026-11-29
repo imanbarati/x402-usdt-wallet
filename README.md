@@ -14,6 +14,26 @@ Base). USDT is **not** the x402 settlement asset here. The USDT endpoints are a 
 observation rail; do not present them as x402 settlement. If you need USDT settlement,
 that requires a different gateway contract and its own audit.
 
+## One integration surface for the other apps
+
+`sdk/client.js` is a framework-agnostic client. Copy it into Next.js, React Native, or call the
+same HTTP endpoints from the POSMana Android app. It covers wallet, x402 payments, trading,
+crowdfunding and loans, so the other apps do not need module-specific code.
+
+| Path | Behaviour |
+|---|---|
+| `GET /capabilities` | list of available rail operations |
+| `POST /trade/quote` | fee and quantity for a buy/sell |
+| `POST /trade/order` | creates an order with an x402 `paymentRef` |
+| `GET /crowdfund/campaigns` | campaigns with progress |
+| `POST /crowdfund/campaigns` | create campaign |
+| `POST /crowdfund/campaigns/{id}/pledge` | pledge with payment ref |
+| `POST /loans/apply` | application with grade, APR and monthly payment |
+| `GET /loans/{id}/schedule` | amortization schedule |
+| `POST /loans/{id}/repay` | repayment |
+
+See `examples/nextjs.md` and `examples/android.md`.
+
 ## Endpoints
 
 | Path | Behaviour |
@@ -59,7 +79,7 @@ TRC-20 contract, TronGrid base URL, and `MOADIAN_BRIDGE_URL`.
 
 ## Verification done locally
 
-`node --test` passes (4 tests) and `node --check src/worker.js` passes. No npm install,
+`node --test` passes (9 tests) and `node --check src/worker.js` passes. No npm install,
 no deployment, and no live facilitator/TronGrid calls were made in this session.
 
 ## Roadmap
