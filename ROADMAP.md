@@ -36,7 +36,9 @@
 
 ## Explicit non-goals for now
 - No key generation, no hot wallet, no custody of customer funds.
-- Trading, crowdfunding and lending logic here is a scaffold: no real order book, escrow,
+- Durable KV storage and settlement idempotency are implemented; escrow, credit checks and
+  licensing are not.
+- Trading, crowdfunding and lending logic here is a scaffold: no real order book,
   credit bureau, or lending licence. Do not extend to real value without that infrastructure.
 - No claim that x402 natively settles USDT; the x402 rail here is USDC, USDT is observed separately.
 - No government branding or official claims from the reference apps.

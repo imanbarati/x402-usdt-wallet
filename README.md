@@ -79,9 +79,20 @@ TRC-20 contract, TronGrid base URL, and `MOADIAN_BRIDGE_URL`.
 
 ## Verification done locally
 
-`node --test` passes (9 tests) and `node --check src/worker.js` passes. No npm install,
+`node --test` passes (11 tests) and `node --check src/worker.js` passes. No npm install,
 no deployment, and no live facilitator/TronGrid calls were made in this session.
 
 ## Roadmap
 
 See `ROADMAP.md`. Phase 3 connects settlement to `imanbarati/moadian-pos-bridge`.
+
+## Durable state and idempotency
+
+`src/storage.js` uses a `RAILS_KV` binding when present and an in-memory map otherwise.
+Orders, campaigns, pledges and loans are stored through `src/state.js`, so production
+deployments survive isolate restarts. Settlements are idempotent by transaction hash
+(`idem:<txHash>`) and write an `audit:<timestamp>:<ref>` record.
+
+Create the namespace with `wrangler kv namespace create RAILS_KV`, then uncomment the
+`[[kv_namespaces]]` block in `wrangler.toml`. Without it, `/health` reports
+`"durable": false` and state is local to the isolate — fine for tests, not for money.

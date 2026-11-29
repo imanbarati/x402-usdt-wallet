@@ -17,3 +17,10 @@ MOADIAN_BRIDGE_URL = "https://moadian-pos-bridge.example.com"
 
 # Secrets go in .dev.vars locally and `wrangler secret put` in production:
 # PAY_TO, FACILITATOR_URL, TRONGRID_API_KEY
+
+# Durable state (recommended before any real use). Create the namespace once with:
+#   wrangler kv namespace create RAILS_KV
+# then uncomment the block below and paste the returned id.
+# [[kv_namespaces]]
+# binding = "RAILS_KV"
+# id = "REPLACE_WITH_NAMESPACE_ID"

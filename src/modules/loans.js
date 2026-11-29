@@ -1,14 +1,7 @@
-const applications = new Map();
-
 const APR = { A: 0.09, B: 0.14, C: 0.22 };
+const grade = (principal) => (principal <= 1000 ? 'A' : principal <= 5000 ? 'B' : 'C');
 
-function grade(principal) {
-  if (principal <= 1000) return 'A';
-  if (principal <= 5000) return 'B';
-  return 'C';
-}
-
-export function applyForLoan({ borrower, principalUsd, termMonths = 12 } = {}) {
+export async function applyForLoan({ borrower, principalUsd, termMonths = 12 } = {}, coll) {
   const principal = Number(principalUsd);
   const months = Number(termMonths);
   if (!(principal > 0)) throw new Error('principalUsd must be positive');
@@ -23,29 +16,30 @@ export function applyForLoan({ borrower, principalUsd, termMonths = 12 } = {}) {
     grade: g, apr, monthlyPaymentUsd: monthly, outstandingUsd: principal,
     status: 'pending_review', createdAt: new Date().toISOString(),
   };
-  applications.set(id, application);
+  await coll.loans.put(id, application);
   return application;
 }
 
-export function approveLoan(id) {
-  const loan = applications.get(id);
+export async function approveLoan(id, coll) {
+  const loan = await coll.loans.get(id);
   if (!loan) throw new Error('loan not found');
   loan.status = 'active';
+  await coll.loans.put(id, loan);
   return loan;
 }
 
-export function repayLoan(id, amountUsd) {
-  const loan = applications.get(id);
+export async function repayLoan(id, amountUsd, coll) {
+  const loan = await coll.loans.get(id);
   if (!loan) throw new Error('loan not found');
   const amount = Number(amountUsd);
   if (!(amount > 0)) throw new Error('amountUsd must be positive');
   loan.outstandingUsd = Math.max(0, Math.round((loan.outstandingUsd - amount) * 100) / 100);
   if (loan.outstandingUsd === 0) loan.status = 'repaid';
+  await coll.loans.put(id, loan);
   return loan;
 }
 
-export function repaymentSchedule(id) {
-  const loan = applications.get(id);
+export function repaymentSchedule(id, loan) {
   if (!loan) throw new Error('loan not found');
   const rows = [];
   let balance = loan.principalUsd;
@@ -58,4 +52,4 @@ export function repaymentSchedule(id) {
   return rows;
 }
 
-export function getLoan(id) { return applications.get(id) || null; }
+export function getLoan(id, coll) { return coll.loans.get(id); }
