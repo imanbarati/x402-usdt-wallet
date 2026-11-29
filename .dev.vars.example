@@ -1,0 +1,4 @@
+# Cloudflare Worker local secrets (wrangler dev). Never commit real values.
+PAY_TO=0x0000000000000000000000000000000000000000
+FACILITATOR_URL=https://facilitator.x402.org
+TRONGRID_API_KEY=

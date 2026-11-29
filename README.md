@@ -1,0 +1,67 @@
+# x402 + USDT watch-only wallet (Cloudflare free tier)
+
+A small Cloudflare Worker template combining:
+1. an x402 HTTP-402 payment gate (USDC over EVM via a facilitator), and
+2. a watch-only TRC-20 USDT balance/history reader for a hardware-custodied address.
+
+No keys, seeds, or signing material are handled by this Worker. "Hard trust" means the
+private key never enters the service: custody stays offline in a hardware wallet/HSM.
+
+## Important standard caveat
+
+x402's common `exact` scheme settles **USDC on EVM networks** (this template defaults to
+Base). USDT is **not** the x402 settlement asset here. The USDT endpoints are a separate
+observation rail; do not present them as x402 settlement. If you need USDT settlement,
+that requires a different gateway contract and its own audit.
+
+## Endpoints
+
+| Path | Behaviour |
+|---|---|
+| `GET /health` | service info |
+| `GET /usdt/balance?address=T...` | TRC-20 USDT balance (6 decimals) |
+| `GET /usdt/transfers?address=T...` | confirmed Transfer events |
+| `GET /paid/order` | 402 + payment requirements, or verify/settle when `X-PAYMENT` is present |
+| `GET /roadmap` | roadmap phases |
+
+## Deploy on the free tier
+
+```bash
+npm install -g wrangler
+cp .dev.vars.example .dev.vars   # fill locally, never commit
+wrangler dev
+wrangler deploy
+```
+
+Set production secrets (never commit values):
+
+```bash
+wrangler secret put PAY_TO
+wrangler secret put FACILITATOR_URL
+wrangler secret put TRONGRID_API_KEY   # optional but recommended
+```
+
+Non-secret values live in `wrangler.toml`: network, asset address, amount, timeout,
+TRC-20 contract, TronGrid base URL, and `MOADIAN_BRIDGE_URL`.
+
+## Secrets / variables
+
+| Name | Where | Purpose |
+|---|---|---|
+| `PAY_TO` | secret | EVM address receiving x402 settlement |
+| `FACILITATOR_URL` | secret | x402 facilitator base URL |
+| `TRONGRID_API_KEY` | secret | optional higher-rate TronGrid access |
+| `X402_NETWORK` / `X402_ASSET` | wrangler.toml | settlement network and token |
+| `X402_MAX_AMOUNT` | wrangler.toml | atomic units (10000 = 0.01 USDC) |
+| `X402_TIMEOUT` | wrangler.toml | payment validity window |
+| `USDT_TRC20_CONTRACT` | wrangler.toml | USDT contract, defaults to TRC-20 mainnet |
+| `MOADIAN_BRIDGE_URL` | wrangler.toml | downstream e-invoice bridge |
+
+## Verification done locally
+
+`node --test` passes (4 tests) and `node --check src/worker.js` passes. No npm install,
+no deployment, and no live facilitator/TronGrid calls were made in this session.
+
+## Roadmap
+
+See `ROADMAP.md`. Phase 3 connects settlement to `imanbarati/moadian-pos-bridge`.

@@ -1,0 +1,19 @@
+name = "x402-usdt-wallet"
+main = "src/worker.js"
+compatibility_date = "2026-11-29"
+
+[vars]
+X402_NETWORK = "base"
+X402_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+X402_SCHEME = "exact"
+X402_MAX_AMOUNT = "10000"
+X402_TIMEOUT = "60"
+X402_CURRENCY = "USD"
+X402_DESCRIPTION = "POSMana order settlement"
+X402_RESOURCE_PATH = "/paid/order"
+USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+TRONGRID_BASE = "https://api.trongrid.io"
+MOADIAN_BRIDGE_URL = "https://moadian-pos-bridge.example.com"
+
+# Secrets go in .dev.vars locally and `wrangler secret put` in production:
+# PAY_TO, FACILITATOR_URL, TRONGRID_API_KEY
